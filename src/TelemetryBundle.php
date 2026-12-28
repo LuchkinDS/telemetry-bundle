@@ -11,6 +11,7 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use TelemetryCore\Contract\ProfileLoaderInterface;
 use TelemetryCore\Decoder\DecoderFactory;
 use TelemetryCore\Profile\JsonFileProfileLoader;
+use function dirname;
 
 final class TelemetryBundle extends AbstractBundle
 {
@@ -30,13 +31,13 @@ final class TelemetryBundle extends AbstractBundle
             ->end();
     }
 
-    public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
+    public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
         // 1. Любой новый класс в проекте, реализующий ProfileLoaderInterface, получит этот тег сам
-        $builder->registerForAutoconfiguration(ProfileLoaderInterface::class)
+        $container->registerForAutoconfiguration(ProfileLoaderInterface::class)
             ->addTag('telemetry.profile_loader');
 
-        $services = $container->services()
+        $services = $configurator->services()
             ->defaults()
             ->autowire()
             ->autoconfigure();
@@ -45,7 +46,7 @@ final class TelemetryBundle extends AbstractBundle
 
         // 2. Встроенный загрузчик профилей из telemetry-core/profiles
         if ($config['load_built_in_profiles']) {
-            $builtInProfilesDir = \dirname((new \ReflectionClass(DecoderFactory::class))->getFileName(), 3) . '/profiles';
+            $builtInProfilesDir = dirname((new \ReflectionClass(DecoderFactory::class))->getFileName(), 3) . '/profiles';
 
             $services->set('telemetry_core.loader.built_in', JsonFileProfileLoader::class)
                 ->args(['$directory' => $builtInProfilesDir])
