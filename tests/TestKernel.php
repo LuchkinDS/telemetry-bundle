@@ -9,6 +9,7 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel;
 use TelemetryBundle\TelemetryBundle;
+use TelemetryCore\Engine;
 
 final class TestKernel extends Kernel
 {
@@ -54,6 +55,10 @@ final class TestKernel extends Kernel
 
                 if ($container->hasDefinition('telemetry_core.loader.built_in')) {
                     $container->getDefinition('telemetry_core.loader.built_in')->setPublic(true);
+                }
+
+                if ($container->hasDefinition(Engine::class)) {
+                    $container->getDefinition(Engine::class)->setPublic(true);
                 }
             }
         });

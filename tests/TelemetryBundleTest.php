@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use TelemetryBundle\TelemetryBundle;
 use TelemetryCore\Decoder\DecoderFactory;
+use TelemetryCore\Engine;
+use TelemetryCore\Model\RawPayload;
 use TelemetryCore\Profile\JsonFileProfileLoader;
 
 #[CoversClass(TelemetryBundle::class)]
@@ -45,6 +47,26 @@ final class TelemetryBundleTest extends TestCase
             'telemetry_core.loader.custom_0',
             'telemetry_core.loader.custom_1',
         ], $kernel->taggedProfileLoaders);
+
+        $kernel->shutdown();
+    }
+
+    public function testEngineServiceProcessesTelemetryOutOfTheBox(): void
+    {
+        $kernel = new TestKernel();
+        $kernel->boot();
+
+        /** @var Engine $engine */
+        $engine = $kernel->getContainer()->get(Engine::class);
+
+        $result = $engine->process(new RawPayload(
+            source: 'zigbee2mqtt/living_room_sensor',
+            payload: '{"temperature": 22.8, "humidity": 45}'
+        ));
+
+        self::assertNotNull($result->packet);
+        self::assertSame('living_room_sensor', $result->packet->deviceId);
+        self::assertSame(22.8, $result->packet->metrics['temperature']->value);
 
         $kernel->shutdown();
     }
